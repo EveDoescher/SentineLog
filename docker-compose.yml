@@ -1,0 +1,56 @@
+services:
+  # --- 1. Aplicação Java (SentinelLog) ---
+  app:
+    build: .
+    container_name: sentinel_api
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mongodb
+      - rabbitmq
+    env_file:
+      - .env
+    environment:
+      - MONGO_HOST=sentinel_mongodb
+      - RABBITMQ_HOST=sentinel_rabbitmq
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - SENTINEL_API_KEY=${SENTINEL_API_KEY}
+    networks:
+      - sentinel-net
+
+  # --- 2. MongoDB ---
+  mongodb:
+    image: mongo:latest
+    container_name: sentinel_mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS}
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - sentinel-net
+
+  # --- 3. RabbitMQ ---
+  rabbitmq:
+    image: rabbitmq:management
+    container_name: sentinel_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+    networks:
+      - sentinel-net
+
+volumes:
+  mongo-data:
+
+networks:
+  sentinel-net:
+    driver: bridge
